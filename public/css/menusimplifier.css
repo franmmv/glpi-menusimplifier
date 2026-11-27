@@ -1,0 +1,33 @@
+.menusimplifier-settings .menusimplifier-group-list {
+    max-height: 65vh;
+    overflow-y: auto;
+}
+
+.menusimplifier-settings .menusimplifier-section-card {
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.menusimplifier-settings .menusimplifier-section-card.is-hidden-section {
+    opacity: 0.62;
+    border-style: dashed;
+}
+
+.menusimplifier-settings .menusimplifier-items-list {
+    max-height: 22rem;
+    overflow-y: auto;
+}
+
+.menusimplifier-settings .menusimplifier-item-row {
+    cursor: pointer;
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+}
+
+.menusimplifier-settings .menusimplifier-item-row:hover {
+    background-color: rgba(var(--tblr-primary-rgb, 32, 107, 196), 0.05);
+    border-radius: 0.25rem;
+}
+
+.menusimplifier-settings .is-paused-grid {
+    opacity: 0.55;
+}

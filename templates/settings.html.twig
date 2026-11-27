@@ -1,0 +1,239 @@
+<div id="menusimplifier-settings" class="menusimplifier-settings container-fluid py-3">
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+                <h1 class="card-title mb-0">
+                    <i class="ti ti-layout-sidebar-left-collapse me-2" aria-hidden="true"></i>
+                    Menu Simplifier
+                </h1>
+                <div class="text-secondary small mt-1">
+                    Simplifica el menú lateral de GLPI eligiendo de forma global o por grupo qué secciones y botones estarán visibles.
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info d-flex align-items-start gap-2 mb-3">
+                <i class="ti ti-info-circle mt-1" aria-hidden="true"></i>
+                <div class="small">
+                    <strong>Cómo funciona:</strong>
+                    Lo que desactives en <strong>Todos los grupos (Global)</strong> se ocultará para todos los usuarios al mismo tiempo.
+                    Además, puedes ajustar cada grupo individualmente (si un usuario pertenece a varios grupos configurados, verá la <strong>unión</strong> de los botones permitidos por sus grupos).
+                    Para evitar bloqueos accidentales, los usuarios con permiso de configuración siempre mantienen visible <strong>Configuración → Plugins</strong>.
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-3">
+                    <div class="card h-100">
+                        <div class="card-header py-2">
+                            <h2 class="card-title h5 mb-0">Ámbito / Grupos</h2>
+                        </div>
+                        <div class="list-group list-group-flush border-bottom">
+                            <a href="{{ base_url }}?groups_id=0"
+                               class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-2 fw-semibold {{ is_global_selected ? 'active' : '' }}">
+                                <span class="text-truncate">
+                                    <i class="ti ti-world me-1" aria-hidden="true"></i>
+                                    Todos los grupos (Global)
+                                </span>
+                                {% if global_summary.enabled %}
+                                    <span class="badge {{ is_global_selected ? 'bg-white text-primary' : 'bg-primary-lt' }} flex-shrink-0"
+                                          title="{{ global_summary.hidden_count }} botones ocultos en todos los grupos">
+                                        {{ global_summary.hidden_count > 0 ? '-' ~ global_summary.hidden_count : 'Activo' }}
+                                    </span>
+                                {% elseif global_summary.has_rule %}
+                                    <span class="badge {{ is_global_selected ? 'bg-white text-secondary' : 'bg-secondary-lt' }} flex-shrink-0">
+                                        Pausado
+                                    </span>
+                                {% endif %}
+                            </a>
+                        </div>
+                        {% if groups is not empty %}
+                            <div class="p-2 border-bottom">
+                                <input type="search"
+                                       class="form-control form-control-sm"
+                                       placeholder="Buscar grupo..."
+                                       aria-label="Buscar grupo"
+                                       data-ms-group-search>
+                            </div>
+                            <div class="list-group list-group-flush menusimplifier-group-list" data-ms-group-list>
+                                {% for gid, group in groups %}
+                                    {% set summary = group_summaries[gid] %}
+                                    <a href="{{ base_url }}?groups_id={{ gid }}"
+                                       class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-2 {{ gid == selected_group_id ? 'active' : '' }}"
+                                       data-ms-group-item
+                                       data-group-name="{{ group.completename|lower }}">
+                                        <span class="text-truncate" title="{{ group.completename }}">{{ group.completename }}</span>
+                                        {% if summary.enabled %}
+                                            <span class="badge {{ gid == selected_group_id ? 'bg-white text-primary' : 'bg-primary-lt' }} flex-shrink-0"
+                                                  title="{{ summary.hidden_count }} botones ocultos">
+                                                {{ summary.hidden_count > 0 ? '-' ~ summary.hidden_count : 'Activo' }}
+                                            </span>
+                                        {% elseif summary.has_rule %}
+                                            <span class="badge {{ gid == selected_group_id ? 'bg-white text-secondary' : 'bg-secondary-lt' }} flex-shrink-0">
+                                                Pausado
+                                            </span>
+                                        {% endif %}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="p-3 text-secondary small">
+                                No hay grupos individuales creados todavía. Puedes usar la configuración global arriba.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-9">
+                    <form method="post" action="{{ base_url }}" data-ms-form>
+                        <input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="groups_id" value="{{ selected_group_id }}">
+                        <input type="hidden" name="action" value="save" data-ms-action>
+
+                        <fieldset {{ editable ? '' : 'disabled' }}>
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                        <div>
+                                            <h2 class="h4 mb-1">
+                                                <i class="ti {{ is_global_selected ? 'ti-world' : 'ti-users-group' }} me-1" aria-hidden="true"></i>
+                                                {{ selected_group.completename }}
+                                            </h2>
+                                            {% if is_global_selected %}
+                                                <div class="text-secondary small">
+                                                    Cualquier sección o botón desmarcado aquí quedará oculto en <strong>todos los grupos</strong> al mismo tiempo.
+                                                </div>
+                                            {% endif %}
+                                            <label class="form-check form-switch mb-0 mt-2">
+                                                <input class="form-check-input"
+                                                       type="checkbox"
+                                                       name="enabled"
+                                                       value="1"
+                                                       data-ms-enabled
+                                                       {{ current_rule is null or current_rule.enabled ? 'checked' : '' }}>
+                                                <span class="form-check-label fw-medium">
+                                                    {{ is_global_selected ? 'Activar simplificación global (todos los grupos)' : 'Activar simplificación de menú para este grupo' }}
+                                                </span>
+                                            </label>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-ms-select-all>
+                                                <i class="ti ti-checks me-1" aria-hidden="true"></i>
+                                                Mostrar todo
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-ms-deselect-all>
+                                                <i class="ti ti-eye-off me-1" aria-hidden="true"></i>
+                                                Ocultar todo
+                                            </button>
+                                            {% if current_rule is not null %}
+                                                <button type="button" class="btn btn-sm btn-outline-danger" data-ms-reset>
+                                                    <i class="ti ti-restore me-1" aria-hidden="true"></i>
+                                                    {{ is_global_selected ? 'Restablecer global' : 'Restablecer grupo' }}
+                                                </button>
+                                            {% endif %}
+                                            <button type="submit" class="btn btn-sm btn-primary">
+                                                <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>
+                                                Guardar cambios
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {% set copyable_sources = [] %}
+                                    {% if not is_global_selected and global_summary.has_rule %}
+                                        {% set copyable_sources = copyable_sources|merge([{'id': 0, 'completename': 'Todos los grupos (Global)'}]) %}
+                                    {% endif %}
+                                    {% for gid, group in groups %}
+                                        {% if gid != selected_group_id and group_summaries[gid].has_rule %}
+                                            {% set copyable_sources = copyable_sources|merge([group]) %}
+                                        {% endif %}
+                                    {% endfor %}
+
+                                    {% if copyable_sources is not empty %}
+                                        <div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center gap-2">
+                                            <label class="small text-secondary mb-0" for="ms-copy-source">
+                                                Copiar configuración desde:
+                                            </label>
+                                            <select id="ms-copy-source" name="copy_from_groups_id" class="form-select form-select-sm w-auto">
+                                                <option value="">-- Seleccionar origen --</option>
+                                                {% for source in copyable_sources %}
+                                                    <option value="{{ source.id }}">{{ source.completename }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="button" class="btn btn-sm btn-outline-primary" data-ms-copy>
+                                                <i class="ti ti-copy me-1" aria-hidden="true"></i>
+                                                Copiar
+                                            </button>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="row g-3" data-ms-sections-grid>
+                                {% for section in sections %}
+                                    <div class="col-12 col-md-6 col-xl-4">
+                                        <div class="card h-100 menusimplifier-section-card {{ section.visible ? '' : 'is-hidden-section' }}"
+                                             data-ms-section="{{ section.key }}">
+                                            <div class="card-header py-2 d-flex align-items-center justify-content-between gap-2">
+                                                <label class="form-check form-switch mb-0 d-flex align-items-center gap-2 flex-grow-1 cursor-pointer">
+                                                    <input class="form-check-input mt-0"
+                                                           type="checkbox"
+                                                           name="visible_sections[]"
+                                                           value="{{ section.key }}"
+                                                           data-ms-section-toggle
+                                                           {{ section.visible ? 'checked' : '' }}>
+                                                    <span class="fw-semibold d-inline-flex align-items-center gap-1">
+                                                        <i class="{{ section.icon }}" aria-hidden="true"></i>
+                                                        {{ section.title }}
+                                                    </span>
+                                                </label>
+                                                <span class="badge bg-secondary-lt" data-ms-section-count>
+                                                    {{ section.visible_count }} / {{ section.total_count }}
+                                                </span>
+                                            </div>
+                                            <div class="card-body py-2 menusimplifier-items-list">
+                                                {% for item in section.items %}
+                                                    <label class="form-check menusimplifier-item-row mb-1">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               name="visible_items[{{ section.key }}][]"
+                                                               value="{{ item.key }}"
+                                                               data-ms-item-toggle
+                                                               {{ item.visible ? 'checked' : '' }}>
+                                                        <span class="form-check-label d-inline-flex flex-wrap align-items-center gap-1">
+                                                            <i class="{{ item.icon }} text-secondary" aria-hidden="true"></i>
+                                                            <span>{{ item.title }}</span>
+                                                            {% if item.protected %}
+                                                                <span class="badge bg-azure-lt ms-1"
+                                                                      title="Siempre visible para usuarios con permiso de configuración">
+                                                                    Protegido
+                                                                </span>
+                                                            {% endif %}
+                                                            {% if item.hidden_globally %}
+                                                                <span class="badge bg-warning-lt ms-1"
+                                                                      title="Desactivado actualmente en Todos los grupos (Global)">
+                                                                    Oculto en todos
+                                                                </span>
+                                                            {% endif %}
+                                                        </span>
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="mt-3 d-flex justify-content-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="ti ti-device-floppy me-1" aria-hidden="true"></i>
+                                    Guardar cambios
+                                </button>
+                            </div>
+                        </fieldset>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
